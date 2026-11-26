@@ -392,6 +392,66 @@ def sigma_tot_Upsilon_CMS():
     return [W_values, W_values_low, W_values_high], [y_values, y_errors_stat_minus, y_errors_syst_minus, y_errors_stat_plus, y_errors_syst_plus]
 
 
+def _CMS_PbPb_Upsilon(table, i_dep):
+    """
+    Coherent Upsilon(1S) photoproduction in PbPb UPCs at sqrt(s_NN) = 5.02 TeV,
+    CMS, arXiv:2604.05814, doi:10.1103/ll3f-l5xv, HEPData ins3140573.
+    table: 1 (rapidity bins) or 2 (W_gammaN point). i_dep: which dependent variable of the table.
+    """
+    file_yaml = dir_path + r'HEPData-ins3140573-v1-Table_' + str(table) + '.yaml'
+    with open(file_yaml) as file:
+        yaml_list = yaml.load(file, Loader=yaml.FullLoader)
+
+    ind_values_list = yaml_list['independent_variables'][0]['values']
+    if 'value' in ind_values_list[0]:
+        x_values = np.array([float(x['value']) for x in ind_values_list])
+        x_values_low, x_values_high = x_values, x_values
+    else:
+        x_values_low = np.array([float(x['low']) for x in ind_values_list])
+        x_values_high = np.array([float(x['high']) for x in ind_values_list])
+        x_values = (x_values_low + x_values_high) / 2.0
+
+    dep_values_list = yaml_list['dependent_variables'][i_dep]['values']
+    y_values = np.array([float(x['value']) for x in dep_values_list])
+    y_values_stat = [x['errors'][0] for x in dep_values_list]
+    y_values_syst = [x['errors'][1] for x in dep_values_list]
+    y_errors_stat_plus = np.abs(np.array([float(err_plus(x)) for x in y_values_stat]))
+    y_errors_syst_plus = np.abs(np.array([float(err_plus(x)) for x in y_values_syst]))
+    y_errors_stat_minus = np.abs(np.array([float(err_minus(x)) for x in y_values_stat]))
+    y_errors_syst_minus = np.abs(np.array([float(err_minus(x)) for x in y_values_syst]))
+
+    return [x_values, x_values_low, x_values_high], [y_values, y_errors_stat_minus, y_errors_syst_minus, y_errors_stat_plus, y_errors_syst_plus]
+
+
+def dsigma_dy_Upsilon_PbPb_CMS():
+    """
+    dsigma/dy [microbarn] of coherent Upsilon(1S) in PbPb, bins |y| = 0-1 and 1-2.4. CMS, arXiv:2604.05814.
+    """
+    return _CMS_PbPb_Upsilon(1, 0)
+
+
+def S_Upsilon_PbPb_CMS():
+    """
+    Suppression factor S = sigma_data / sigma_IA, bins |y| = 0-1 and 1-2.4. CMS, arXiv:2604.05814.
+    """
+    return _CMS_PbPb_Upsilon(1, 1)
+
+
+def sigma_gammaPb_Upsilon_CMS():
+    """
+    sigma(gamma Pb -> Upsilon(1S) Pb) [nb] at W_gammaN = 217.92 GeV (|y| < 0.2). CMS, arXiv:2604.05814.
+    """
+    return _CMS_PbPb_Upsilon(2, 0)
+
+
+def Rg_Upsilon_Pb_CMS():
+    """
+    Nuclear gluon suppression R_g^Pb = sqrt(sigma_data / sigma_IA) at W_gammaN = 217.92 GeV,
+    x ~ 1e-3, mu^2 = 22.4 GeV^2. CMS, arXiv:2604.05814.
+    """
+    return _CMS_PbPb_Upsilon(2, 1)
+
+
 def sigma_tot_LHCb_7():
     """
     Data from J. Phys.G41(2014)055002,
