@@ -8,20 +8,22 @@
 using namespace std;
 
 
-// Impact-parameter grid of the nuclear dipole files (b in GeV^-1).
-// File i holds the dipole at b = B_STEP*i, for i = 0, ..., N_B_FILES-1 (b = 0, 2, ..., 30).
-// The b-integral uses the files explicitly up to index B_LAST (b = 26) with the trapezoid rule,
-// and for b > B_MIN_TAIL = 26.5 the linearised tail A*T_A(b)*sigma0/2*N_proton(r).
-const int    N_B_FILES  = 16;
-const double B_STEP     = 2.0;
-const int    B_LAST     = 13;
-const double B_TAIL_GAP = 0.5;                            // distance from the last file to the tail start
-const double B_MIN_TAIL = B_STEP*B_LAST + B_TAIL_GAP;     // = 26.5
-const double W_LAST     = B_STEP*B_LAST * (B_STEP/2.0 + B_TAIL_GAP);  // trapezoid weight b*db of the last point (= 1.5*26)
+// Impact-parameter grid of the nuclear dipole files (b in GeV^-1): file i holds the dipole at b = B_STEP*i.
+// The b-integral uses the files up to b_last = B_STEP*B_LAST with the trapezoid rule, and for b > B_MIN_TAIL
+// the dilute tail A*T_A(b)*sigma0/2*N_proton(r).
+// B_MIN_TAIL is where A*T_A(b)*sigma0/2 = 1 (the nucleus becomes thinner than one proton), so it depends on
+// the fit through sigma0/2 (Pb: 27.8 KCBK Bal+SD, 33.1 KCBK parent dipole, 33.5 GeV^-1 NLO-BK MV Bal+SD).
+const int    N_B_MAX = 64;
+const double B_STEP  = 2.0;
+extern int    B_LAST;
+extern double B_MIN_TAIL;
+extern double W_LAST;   // trapezoid weight b*db of the file at b_last
+extern double W_TAIL;   // trapezoid weight b*db of the tail at B_MIN_TAIL (last step: b_last -> B_MIN_TAIL)
 
-extern AmplitudeLib *amplitudes [N_B_FILES];
+extern AmplitudeLib *amplitudes [N_B_MAX];
 extern AmplitudeLib *amp_default;
 
+void initialize_b_tail();
 void initialize_amplitudes(string folder, string default_file);
 struct int_params_dipole_qq{double r; double Y;};
 struct int_params_dipole_qqg{double x10;  double x20; double x21; double Y;};

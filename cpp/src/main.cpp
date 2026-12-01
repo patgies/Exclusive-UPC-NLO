@@ -360,8 +360,9 @@ int main(int argc, char* argv[])
 
     x_max = exp(-Y0_if);
     if( b_dependence_bool ) {
-        initialize_amplitudes(b_folder, dipole_data_file);
         initialize_rho0();
+        initialize_b_tail();
+        initialize_amplitudes(b_folder, dipole_data_file);
         initialize_T_A();
         initialize_T_A_squared();
     }

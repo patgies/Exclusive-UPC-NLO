@@ -15,8 +15,34 @@ static double Yt(double r, double Y) {
 }
 
 
-AmplitudeLib *amplitudes [N_B_FILES];
+AmplitudeLib *amplitudes [N_B_MAX];
 AmplitudeLib *amp_default;
+
+int    B_LAST;
+double B_MIN_TAIL;
+double W_LAST;
+double W_TAIL;
+
+// Finds B_MIN_TAIL, where A*T_A(b)*sigma0/2 = 1 (by bisection, T_A decreases with b), and the trapezoid weights.
+// Call after initialize_rho0().
+void initialize_b_tail() {
+    double b_low = 0.0;
+    double b_high = 100.0;
+    for(int i=0; i<60; i++) {
+        double b = (b_low + b_high)/2.0;
+        if( A*T_A(b)*sigma0/2.0 > 1.0 ) b_low = b;
+        else b_high = b;
+    }
+    B_MIN_TAIL = (b_low + b_high)/2.0;
+    B_LAST = (int)(B_MIN_TAIL/B_STEP);
+
+    // Trapezoid on [b_last-B_STEP, b_last] and on the last step [b_last, B_MIN_TAIL] up to the tail.
+    double b_last = B_STEP*B_LAST;
+    W_LAST = b_last * (B_STEP + B_MIN_TAIL - b_last)/2.0;
+    W_TAIL = B_MIN_TAIL * (B_MIN_TAIL - b_last)/2.0;
+
+    cout << "# b-integral: files up to b = " << b_last << " GeV^-1, dilute tail from b = " << B_MIN_TAIL << " GeV^-1" << endl;
+}
 
 void initialize_amplitudes(string folder,  string default_file) {
     
@@ -35,7 +61,7 @@ void initialize_amplitudes(string folder,  string default_file) {
 
 
 
-    for(int i=0; i<N_B_FILES; i++) {
+    for(int i=0; i<=B_LAST; i++) {
 
         char file_0 [256];
         sprintf( file_0, folder.c_str(), (int)(B_STEP*i) );
@@ -100,7 +126,7 @@ void initialize_T_A() {
     // F.params = &params;
     gsl_integration_qagiu(&F, b_min, 1e-4, 1e-4, n_eval, w, &integ, &error);
     gsl_integration_workspace_free(w);
-    T_A_b_min_integral = integ;
+    T_A_b_min_integral = integ + 2.0*M_PI*W_TAIL*T_A(b_min);
 }
 
 // Sets the values for the integral int_{bmin}^inf d^2b T_A(b)^2.
@@ -120,7 +146,7 @@ void initialize_T_A_squared() {
     // F.params = &params;
     gsl_integration_qagiu(&F, b_min, 1e-4, 1e-4, n_eval, w, &integ, &error);
     gsl_integration_workspace_free(w);
-    T_A_squared_b_min_integral = integ;
+    T_A_squared_b_min_integral = integ + 2.0*M_PI*W_TAIL*T_A(b_min)*T_A(b_min);
 }
 
 double T_A_integrand(double b, void * /*params*/) {
