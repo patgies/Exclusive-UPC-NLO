@@ -1,0 +1,84 @@
+"""
+Proton check for the Upsilon(1S) Pb predictions: sigma(gamma p -> Upsilon p) vs W with the KCBK MAP fits
+(arXiv:2506.00487), compared with HERA and LHC data, with and without the phenomenological corrections
+(skewness and real part).
+
+    sigma = dsigma/dt(t=0) / B,   B = b_0 = 4.3 GeV^-2 for Upsilon (see plotting_functions.initialize)
+"""
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+import plot_style
+import plotting_functions
+import experimental_data
+
+plotting_functions.particle = 'upsilon'
+plotting_functions.initialize()
+
+reg_scheme = 'NR wave function'
+dir_path_T = os.path.dirname(os.path.realpath(__file__)) + r'/../cpp/output/transverse/'
+fig_path = os.path.dirname(os.path.realpath(__file__)) + r'/../figures/'
+
+fits = {
+    'parent': {'label': r'KCBK parent dipole', 'color': plot_style.RED},
+    'bal+sd': {'label': r'KCBK Bal+SD',        'color': plot_style.BLUE},
+}
+
+data = [
+    (r'H1 (2000)',      experimental_data.sigma_tot_Upsilon_H1(),      'v'),
+    (r'ZEUS (1998)',    experimental_data.sigma_tot_Upsilon_ZEUS_v1(), 'o'),
+    (r'ZEUS (2009)',    experimental_data.sigma_tot_Upsilon_ZEUS_v2(), 's'),
+    (r'CMS pPb (2019)', experimental_data.sigma_tot_Upsilon_CMS(),     'D'),
+    (r'LHCb (2015)',    experimental_data.sigma_tot_Upsilon_LHCb(),    '^'),
+]
+
+
+def sigma_p(fit, pheno):
+    plotting_functions.pheno_correction = pheno
+    file_p = dir_path_T + 'results-kcbk-map-' + fit + '-0.00-upsilon-T-Q2_0.01.dat'
+    cs = plotting_functions.get_cross_section_values(file_p, reg_scheme, "T", NLO_scheme='squared')
+    W = cs[0]
+    C_int = plotting_functions.t_integration_coefficient(W)
+    return W, C_int * cs[2], C_int * cs[3]     # W, LO, NLO  [nb]
+
+
+print('sigma(gamma p -> Upsilon p) [nb]:')
+for fit in fits:
+    for pheno in [False, True]:
+        W, lo, nlo = sigma_p(fit, pheno)
+        i = [np.argmin(np.abs(W - w)) for w in [100, 200, 500, 1000]]
+        print(f'  {fit:7s} pheno={str(pheno):5s}  W = ' + '  '.join(f'{W[j]:.0f}: LO {lo[j]:.3f} NLO {nlo[j]:.3f}' for j in i))
+
+fig = plt.figure(figsize=plot_style.FIGSIZE)
+for fit, style in fits.items():
+    W, lo, nlo = sigma_p(fit, False)
+    plt.plot(W, nlo, '-', color=style['color'], linewidth=2.5, label=r'NLO ' + style['label'])
+    W, lo, nlo = sigma_p(fit, True)
+    plt.plot(W, nlo, '--', color=style['color'], linewidth=2, label=r'+ pheno. corr.')
+
+for label, (x, y), marker in data:
+    if len(y) == 5:     # [value, stat-, syst-, stat+, syst+], W bins given
+        xerr = [x[0] - x[1], x[2] - x[0]]
+        yerr = [np.sqrt(y[1]**2 + y[2]**2), np.sqrt(y[3]**2 + y[4]**2)]
+    else:               # [value, err-, err+] (LHCb), no W bins
+        xerr = None
+        yerr = [y[1], y[2]]
+    plt.errorbar(x[0], y[0], xerr=xerr, yerr=yerr, fmt=marker, color='k', markersize=7, capsize=3,
+                 elinewidth=1.2, linestyle='none', label=label)
+
+ax = plt.gca()
+plt.xscale('log')
+plt.yscale('log')
+plt.xlim([30, 3000])
+plt.xlabel(r'$W$ [GeV]', labelpad=15)
+plt.ylabel(r'$\sigma(\gamma p \rightarrow \Upsilon(1S)\, p)$ [nb]', labelpad=10)
+handles, labels = ax.get_legend_handles_labels()
+n_model = 2 * len(fits)
+model_legend = plt.legend(handles[:n_model], labels[:n_model], frameon=False,
+                          fontsize=plot_style.LEGEND_FONTSIZE - 6, loc='upper left')
+ax.add_artist(model_legend)
+plt.legend(handles[n_model:], labels[n_model:], frameon=False,
+           fontsize=plot_style.LEGEND_FONTSIZE - 6, loc='lower right')
+plt.tight_layout()
+fig.savefig(fig_path + 'upsilon_proton_check.pdf', bbox_inches='tight')
