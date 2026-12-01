@@ -10,7 +10,6 @@ arXiv:2604.22332, Q^2 = 0.01, transverse. Pb: dilute tail (scaled proton) from t
 import os
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.ticker import NullFormatter
 
 import plot_style
 import plotting_functions
@@ -18,7 +17,11 @@ import experimental_data
 import upsilon_sigma_exact
 
 plotting_functions.particle = 'upsilon'
-plotting_functions.pheno_correction = False
+# Phenomenological corrections (real part and skewness), as in the proton check. Each cross section uses
+# the energy slope lambda of its own amplitude (Pb or proton), so they do not cancel exactly in sqrt(R).
+# Also used by the exact t integral (upsilon_sigma_exact.py), with lambda of the b-integrated Pb amplitude.
+PHENO = True
+plotting_functions.pheno_correction = PHENO
 plotting_functions.initialize()
 
 A = 208
@@ -101,16 +104,14 @@ plt.errorbar(W_d[0], Rg[0], yerr=err_tot, fmt='o', color='k', markersize=8, caps
 ax = plt.gca()
 plt.xlim([0, 1000])    # linear W axis, as in Fig. 3 of the CMS paper
 plt.xticks([0, 200, 400, 600, 800, 1000])
-plt.yscale('log')
-plt.ylim([0.1, 1])
-y_ticks = [0.1, 0.2, 0.3, 0.5, 0.7, 1.0]
-plt.yticks(y_ticks, [f'{t:g}' for t in y_ticks])
-ax.yaxis.set_minor_formatter(NullFormatter())
+plt.ylim([0, 1])     # linear: the curves and the CMS point are all between 0.4 and 0.9
 plt.xlabel(r'$W_{\gamma N}$ [GeV]', labelpad=15)
-plt.ylabel(r'$\sqrt{\sigma_{\rm Pb}/(A^2 \sigma_p)}$', labelpad=10)
+plt.ylabel(r'$\left.\sqrt{\displaystyle\frac{{\rm d}\sigma_{\rm Pb}/{\rm d}t}{A^2\,{\rm d}\sigma_p/{\rm d}t}}\,\right|_{t=0}$', labelpad=10)
 ax.text(0.95, 0.97, r'$\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb}$', transform=ax.transAxes,
         ha='right', va='top', fontsize=plot_style.LABEL_FONTSIZE)
-plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 4, loc='lower left')
+ax.text(0.95, 0.885, f'Pheno corrections = {PHENO}', transform=ax.transAxes,
+        ha='right', va='top', fontsize=plot_style.LEGEND_FONTSIZE - 4)
+plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 4, loc='lower right')
 plt.tight_layout()
 fig.savefig(fig_path + 'upsilon_suppression_CMS_Pb.pdf', bbox_inches='tight')
 
@@ -195,6 +196,8 @@ plt.yscale('log')
 plt.ylim([10, 1e4])
 plt.xlabel(r'$W_{\gamma N}$ [GeV]', labelpad=15)
 plt.ylabel(r'$\sigma(\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb})$ [nb]', labelpad=10)
+ax.text(0.95, 0.05, f'Pheno corrections = {PHENO}', transform=ax.transAxes,
+        ha='right', va='bottom', fontsize=plot_style.LEGEND_FONTSIZE - 4)
 plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 4, loc='upper left')
 plt.tight_layout()
 fig2.savefig(fig_path + 'upsilon_sigma_gammaPb_CMS.pdf', bbox_inches='tight')

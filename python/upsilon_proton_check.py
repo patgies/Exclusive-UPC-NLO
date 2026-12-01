@@ -1,7 +1,8 @@
 """
 Proton check for the Upsilon(1S) Pb predictions: sigma(gamma p -> Upsilon p) vs W with the KCBK MAP fits
-(arXiv:2506.00487), compared with HERA and LHC data, with and without the phenomenological corrections
-(skewness and real part).
+(arXiv:2506.00487) and the NLO-BK MV Bal+SD fit (arXiv:2604.22332), compared with HERA and LHC data.
+NLO with and without the phenomenological corrections (skewness and real part), and LO (dotted) to show
+the size of the NLO correction.
 
     sigma = dsigma/dt(t=0) / B,   B = b_0 = 4.3 GeV^-2 for Upsilon (see plotting_functions.initialize)
 """
@@ -21,8 +22,9 @@ dir_path_T = os.path.dirname(os.path.realpath(__file__)) + r'/../cpp/output/tran
 fig_path = os.path.dirname(os.path.realpath(__file__)) + r'/../figures/'
 
 fits = {
-    'parent': {'label': r'KCBK parent dipole', 'color': plot_style.RED},
-    'bal+sd': {'label': r'KCBK Bal+SD',        'color': plot_style.BLUE},
+    'parent': {'label': r'KCBK parent dipole', 'color': plot_style.RED,  'conf': 'kcbk-map-parent-0.00'},
+    'bal+sd': {'label': r'KCBK Bal+SD',        'color': plot_style.BLUE, 'conf': 'kcbk-map-bal+sd-0.00'},
+    'nlobk':  {'label': r'NLO-BK MV Bal+SD',   'color': '#1b7837',       'conf': 'nlobk-mv-bal+sd-0.00'},
 }
 
 data = [
@@ -36,7 +38,7 @@ data = [
 
 def sigma_p(fit, pheno):
     plotting_functions.pheno_correction = pheno
-    file_p = dir_path_T + 'results-kcbk-map-' + fit + '-0.00-upsilon-T-Q2_0.01.dat'
+    file_p = dir_path_T + 'results-' + fits[fit]['conf'] + '-upsilon-T-Q2_0.01.dat'
     cs = plotting_functions.get_cross_section_values(file_p, reg_scheme, "T", NLO_scheme='squared')
     W = cs[0]
     C_int = plotting_functions.t_integration_coefficient(W)
@@ -49,13 +51,16 @@ for fit in fits:
         W, lo, nlo = sigma_p(fit, pheno)
         i = [np.argmin(np.abs(W - w)) for w in [100, 200, 500, 1000]]
         print(f'  {fit:7s} pheno={str(pheno):5s}  W = ' + '  '.join(f'{W[j]:.0f}: LO {lo[j]:.3f} NLO {nlo[j]:.3f}' for j in i))
+    print(f'  {fit:7s} NLO/LO (no pheno) = ' + '  '.join(f'{W[j]:.0f}: {nlo[j]/lo[j]:.2f}' for j in i))
 
+# Color = fit; line style: solid NLO, dashed NLO + pheno. corr., dotted LO (no pheno. corr.)
 fig = plt.figure(figsize=plot_style.FIGSIZE)
 for fit, style in fits.items():
     W, lo, nlo = sigma_p(fit, False)
-    plt.plot(W, nlo, '-', color=style['color'], linewidth=2.5, label=r'NLO ' + style['label'])
+    plt.plot(W, nlo, '-', color=style['color'], linewidth=2.5)
+    plt.plot(W, lo, ':', color=style['color'], linewidth=2)
     W, lo, nlo = sigma_p(fit, True)
-    plt.plot(W, nlo, '--', color=style['color'], linewidth=2, label=r'+ pheno. corr.')
+    plt.plot(W, nlo, '--', color=style['color'], linewidth=2)
 
 for label, (x, y), marker in data:
     if len(y) == 5:     # [value, stat-, syst-, stat+, syst+], W bins given
@@ -73,12 +78,16 @@ plt.yscale('log')
 plt.xlim([30, 3000])
 plt.xlabel(r'$W$ [GeV]', labelpad=15)
 plt.ylabel(r'$\sigma(\gamma p \rightarrow \Upsilon(1S)\, p)$ [nb]', labelpad=10)
-handles, labels = ax.get_legend_handles_labels()
-n_model = 2 * len(fits)
-model_legend = plt.legend(handles[:n_model], labels[:n_model], frameon=False,
-                          fontsize=plot_style.LEGEND_FONTSIZE - 6, loc='upper left')
-ax.add_artist(model_legend)
-plt.legend(handles[n_model:], labels[n_model:], frameon=False,
-           fontsize=plot_style.LEGEND_FONTSIZE - 6, loc='lower right')
+plt.ylim([1e-2, 30])
+# Three legends: fits (color), line styles (black), data
+fit_handles = [plt.Line2D([], [], color=style['color'], linewidth=3) for style in fits.values()]
+fit_legend = plt.legend(fit_handles, [style['label'] for style in fits.values()], frameon=False,
+                        fontsize=plot_style.LEGEND_FONTSIZE - 6, loc='upper left')
+ax.add_artist(fit_legend)
+style_handles = [plt.Line2D([], [], color='k', linestyle=ls, linewidth=2.5) for ls in ['-', '--', ':']]
+style_legend = plt.legend(style_handles, ['NLO', r'NLO + pheno. corr.', 'LO'], frameon=False,
+                          fontsize=plot_style.LEGEND_FONTSIZE - 6, handlelength=3, loc='upper right')
+ax.add_artist(style_legend)
+plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 6, loc='lower right')
 plt.tight_layout()
 fig.savefig(fig_path + 'upsilon_proton_check.pdf', bbox_inches='tight')

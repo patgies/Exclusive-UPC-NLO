@@ -98,7 +98,7 @@ def sigma_exact(fit, NLO_scheme='squared', t_max=0.3, n_t=600):
     def dsdt(Delta):
         w = 2 * np.pi * b_grid * special.j0(b_grid * Delta)
         table = integrate.trapezoid(w[:, None, None] * F[:, :, :N_AMP], b_grid, axis=0)
-        table = np.concatenate([table, A_Pb[:, N_AMP:]], axis=1)    # lambda, rel: unused without pheno
+        table = np.concatenate([table, A_Pb[:, N_AMP:]], axis=1)    # lambda of the Pb amplitude (pheno corr., t independent), rel
         cs = pf.calculate_cross_section(W, table, 'NR wave function', 'T', pf.O_LDME0, pf.q_LDME0,
                                         NLO_scheme=NLO_scheme)
         return cs['LO'], cs['NLO']
