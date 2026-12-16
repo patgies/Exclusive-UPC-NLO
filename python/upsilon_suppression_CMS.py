@@ -2,12 +2,15 @@
 Nuclear suppression of coherent Upsilon(1S) photoproduction off Pb, compared with CMS
 (arXiv:2604.05814, HEPData ins3140573).
 
-    sqrt(R) = sqrt( sigma_Pb(t=0) / (A^2 sigma_p(t=0)) )   vs   R_g^Pb from CMS
+    R_g = sqrt( sigma_Pb / sigma_IA ), t-integrated as in CMS (figure, NLO), with
+    sigma_IA = A^2 dsigma_p/dt(t=0) * int d|t| |F_Pb(t)|^2 from our own proton.
+    The t = 0 ratio sqrt(R) = sqrt( sigma_Pb(t=0) / (A^2 sigma_p(t=0)) ) is only printed.
 
 Dipoles: KCBK MAP fits of arXiv:2506.00487 (parent dipole and Bal+SD) and the NLO-BK MV Bal+SD fit of
 arXiv:2604.22332, Q^2 = 0.01, transverse. Pb: dilute tail (scaled proton) from the b where A T_A sigma0/2 = 1.
 """
 import os
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -20,7 +23,9 @@ plotting_functions.particle = 'upsilon'
 # Phenomenological corrections (real part and skewness), as in the proton check. Each cross section uses
 # the energy slope lambda of its own amplitude (Pb or proton), so they do not cancel exactly in sqrt(R).
 # Also used by the exact t integral (upsilon_sigma_exact.py), with lambda of the b-integrated Pb amplitude.
-PHENO = True
+# Run with --no-pheno to switch them off; those figures are saved with the suffix _nopheno.
+PHENO = '--no-pheno' not in sys.argv
+FIG_SUFFIX = '' if PHENO else '_nopheno'
 plotting_functions.pheno_correction = PHENO
 plotting_functions.initialize()
 
@@ -77,7 +82,7 @@ def at_W_CMS(W, y):
 
 
 # Numbers at the CMS point
-print(f'sqrt(R) at W = {W_CMS} GeV:')
+print(f'sqrt(R) at t = 0, W = {W_CMS} GeV:')
 for fit in fits:
     W, lo = sqrt_R(fit, 'squared', 'LO')
     _, nlo = sqrt_R(fit, 'squared', 'NLO')
@@ -87,33 +92,6 @@ for fit in fits:
 
 W_d, Rg = experimental_data.Rg_Upsilon_Pb_CMS()
 print(f'  CMS      R_g = {Rg[0][0]} +- {Rg[1][0]} (stat) +- {Rg[2][0]} (syst)')
-
-
-# Figure: sqrt(R) vs W
-fig = plt.figure(figsize=plot_style.FIGSIZE)
-for fit, style in fits.items():
-    W, nlo = sqrt_R(fit, 'squared', 'NLO')
-    _, lo = sqrt_R(fit, 'squared', 'LO')
-    plt.plot(W, nlo, '-', color=style['color'], linewidth=2.5, label=r'NLO ' + style['label'])
-    plt.plot(W, lo, '--', color=style['color'], linewidth=2, label=r'LO ' + style['label'])
-
-err_tot = np.sqrt(Rg[1]**2 + Rg[2]**2)
-plt.errorbar(W_d[0], Rg[0], yerr=err_tot, fmt='o', color='k', markersize=8, capsize=4, elinewidth=1.5,
-             label=r'CMS $R_g^{\rm Pb}$')
-
-ax = plt.gca()
-plt.xlim([0, 1000])    # linear W axis, as in Fig. 3 of the CMS paper
-plt.xticks([0, 200, 400, 600, 800, 1000])
-plt.ylim([0, 1])     # linear: the curves and the CMS point are all between 0.4 and 0.9
-plt.xlabel(r'$W_{\gamma N}$ [GeV]', labelpad=15)
-plt.ylabel(r'$\left.\sqrt{\displaystyle\frac{{\rm d}\sigma_{\rm Pb}/{\rm d}t}{A^2\,{\rm d}\sigma_p/{\rm d}t}}\,\right|_{t=0}$', labelpad=10)
-ax.text(0.95, 0.97, r'$\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb}$', transform=ax.transAxes,
-        ha='right', va='top', fontsize=plot_style.LABEL_FONTSIZE)
-ax.text(0.95, 0.885, f'Pheno corrections = {PHENO}', transform=ax.transAxes,
-        ha='right', va='top', fontsize=plot_style.LEGEND_FONTSIZE - 4)
-plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 4, loc='lower right')
-plt.tight_layout()
-fig.savefig(fig_path + 'upsilon_suppression_CMS_Pb.pdf', bbox_inches='tight')
 
 
 # ---------------------------------------------------------------------------------------------
@@ -175,6 +153,47 @@ for fit in fits:
           f'   (IA with own proton, NLO: {at_W_CMS(W, s_ia):6.1f})')
 print(f'  CMS      {sig[0][0]} +- {sig[1][0]} (stat) +- {sig[2][0]} (syst)')
 
+def Rg_integrated(fit):
+    """R_g = sqrt(sigma_Pb / sigma_IA) as defined by CMS, NLO: exact t-integrated sigma_Pb over the impulse
+    approximation A^2 dsigma_p/dt(t=0) * Phi(t_min) with our own proton."""
+    W, s_e = sigma_exact[fit]
+    _, s_ia = sigma_IA_own(fit)
+    return W, np.sqrt(s_e['NLO'] / s_ia)
+
+
+print(f'\nt-integrated R_g = sqrt(sigma_Pb / sigma_IA), NLO, at W = {W_CMS} GeV:')
+for fit in sigma_exact:
+    print(f'  {fit:7s}  {at_W_CMS(*Rg_integrated(fit)):.3f}')
+
+
+# Figure: R_g = sqrt(sigma_Pb / sigma_IA) vs W, t-integrated as in CMS, NLO
+fig = plt.figure(figsize=plot_style.FIGSIZE)
+for fit, style in fits.items():
+    if fit not in sigma_exact:
+        continue
+    W, Rg_th = Rg_integrated(fit)
+    plt.plot(W, Rg_th, '-', color=style['color'], linewidth=2.5, label=r'NLO ' + style['label'])
+
+err_tot = np.sqrt(Rg[1]**2 + Rg[2]**2)
+plt.errorbar(W_d[0], Rg[0], yerr=err_tot, fmt='o', color='k', markersize=8, capsize=4, elinewidth=1.5,
+             label=r'CMS $R_g^{\rm Pb}$')
+
+ax = plt.gca()
+plt.xscale('log')
+plt.xlim([50, 1000])    # the calculation starts at W = 50 GeV
+plt.xticks([50, 100, 200, 500, 1000], ['50', '100', '200', '500', '1000'])
+plt.ylim([0, 1])     # linear: the curves and the CMS point are all between 0.4 and 0.9
+plt.xlabel(r'$W_{\gamma N}$ [GeV]', labelpad=15)
+plt.ylabel(r'$\sqrt{\sigma_{\rm Pb}/\sigma_{\rm IA}}$', labelpad=10)
+ax.text(0.95, 0.97, r'$\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb}$', transform=ax.transAxes,
+        ha='right', va='top', fontsize=plot_style.LABEL_FONTSIZE)
+ax.text(0.95, 0.885, f'Pheno corrections = {PHENO}', transform=ax.transAxes,
+        ha='right', va='top', fontsize=plot_style.LEGEND_FONTSIZE - 4)
+plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 4, loc='lower right')
+plt.tight_layout()
+fig.savefig(fig_path + f'upsilon_suppression_CMS_Pb{FIG_SUFFIX}.pdf', bbox_inches='tight')
+
+
 # Solid: exact t integral; dashed: form-factor approximation. Both NLO.
 # (No F(b) runs for NLO-BK yet: form-factor approximation only.)
 fig2 = plt.figure(figsize=plot_style.FIGSIZE)
@@ -190,14 +209,15 @@ for fit, style in fits.items():
 plt.errorbar(W_s[0], sig[0], yerr=np.sqrt(sig[1]**2 + sig[2]**2), fmt='o', color='k', markersize=8,
              capsize=4, elinewidth=1.5, label=r'CMS ($|y| < 0.2$)')
 ax = plt.gca()
-plt.xlim([0, 1000])
-plt.xticks([0, 200, 400, 600, 800, 1000])
+plt.xscale('log')
+plt.xlim([50, 1000])    # the calculation starts at W = 50 GeV
+plt.xticks([50, 100, 200, 500, 1000], ['50', '100', '200', '500', '1000'])
 plt.yscale('log')
-plt.ylim([10, 1e4])
+plt.ylim([1, 1e4])
 plt.xlabel(r'$W_{\gamma N}$ [GeV]', labelpad=15)
 plt.ylabel(r'$\sigma(\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb})$ [nb]', labelpad=10)
 ax.text(0.95, 0.05, f'Pheno corrections = {PHENO}', transform=ax.transAxes,
         ha='right', va='bottom', fontsize=plot_style.LEGEND_FONTSIZE - 4)
 plt.legend(frameon=False, fontsize=plot_style.LEGEND_FONTSIZE - 4, loc='upper left')
 plt.tight_layout()
-fig2.savefig(fig_path + 'upsilon_sigma_gammaPb_CMS.pdf', bbox_inches='tight')
+fig2.savefig(fig_path + f'upsilon_sigma_gammaPb_CMS{FIG_SUFFIX}.pdf', bbox_inches='tight')

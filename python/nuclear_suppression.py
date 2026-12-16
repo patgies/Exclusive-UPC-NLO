@@ -65,7 +65,8 @@ if particle == 'jpsi' and function_of == 'Q2':
     # Longitudinal-only cross sections, Fig. 2 right panel of arXiv:2106.12825 (sigma_L, W=90 GeV, t=0).
     # The paper used KCBK hera bal+sd, Y_{0,BK}=4.61 (2021 config conf-A197-kcbk-hera-bal+sd-4.61.txt, commit f53016e),
     # gold dipoles dipole_kcbk_balsdrc_x0bk0.010000_... and b-grid b<=26 GeV^-1. Reproduces the paper LO (0.72 -> 0.83).
-    # TBK gold lines are commented out: the b-dependent code path lacks the target-rapidity shift (b_integral.cpp).
+    # TBK gold lines are commented out until rerun: the target-rapidity shift for nuclei was added to b_integral.cpp in 63e4a71,
+    # and the older TBK gold results (made without it) were removed.
     cs_L_kcbk_hera_balsd_461_p = plotting_functions.get_cross_section_values( dir_path_L + r'results-kcbk-hera-bal+sd-4.61-jpsi-L-W_90_acc3.dat', reg_scheme_NLO, "L", NLO_scheme=NLO_scheme)
     cs_L_kcbk_hera_balsd_461_A = plotting_functions.get_cross_section_values( dir_path_L + r'results-A197-kcbk-hera-bal+sd-4.61-jpsi-L-W_90_acc3.dat', reg_scheme_NLO, "L", NLO_scheme=NLO_scheme)
     cs_L_rel_kcbk_hera_balsd_461_p = plotting_functions.get_cross_section_values( dir_path_L + r'results-kcbk-hera-bal+sd-4.61-jpsi-L-W_90_acc3.dat', reg_scheme_rel, "L", NLO_scheme=NLO_scheme)
