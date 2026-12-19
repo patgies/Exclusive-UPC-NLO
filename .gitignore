@@ -21,3 +21,6 @@ notes/
 cpp/submit_oberon.sh
 cpp/submit_Fb_upsilon.sh
 *-legacy.dat
+
+# LO rcBK MV^e dipoles (copied from the D0 project, 12 MB)
+cpp/data/lobk_mve_1309.6963/
