@@ -17,6 +17,7 @@ The b profile is built as in cpp/src/b_integral.cpp, so that int d^2b F(b) = the
 - the qqg columns are non-linear in N, so their tail gets an extra T_A(b)^2 piece fixed by the b-integrated file.
 
 Usage:  W, sigma = sigma_exact('parent')  ->  sigma['LO'], sigma['NLO'] in nb  (NLO scheme 'squared')
+        W, t, ds = dsigma_dt('parent')     ->  ds[i_t, 0 = LO / 1 = NLO, i_W] in nb/GeV^2
 """
 import os
 import numpy as np
@@ -26,6 +27,8 @@ from scipy.interpolate import CubicSpline
 import plotting_functions as pf
 
 dir_path_T = os.path.dirname(os.path.realpath(__file__)) + r'/../cpp/output/transverse/'
+# Proton and b-integrated Pb results at accuracy level 4 (4x points in the 4D qqg integral, less Monte Carlo noise)
+results_dir = dir_path_T + 'acc4/'
 
 A = 208
 M_V = 9.46030
@@ -34,9 +37,13 @@ FMGEV = 0.1973269804
 R_WS = (1.12 * A**(1/3) - 0.86 * A**(-1/3)) / FMGEV     # GeV^-1
 D_WS = 0.54 / FMGEV                                      # GeV^-1
 
-SIGMA02_MB = {'parent': 20.7, 'bal+sd': 9.08, 'nlobk': 22.8}    # sigma0/2 of the fits [mb]
+SIGMA02_MB = {'parent': 20.7, 'bal+sd': 9.08, 'nlobk': 22.8, 'lo': 16.36}    # sigma0/2 of the fits [mb]
 CONF = {'parent': 'kcbk-map-parent-0.00', 'bal+sd': 'kcbk-map-bal+sd-0.00',    # config name in the result files
-        'nlobk': 'nlobk-mv-bal+sd-0.00'}
+        'nlobk': 'nlobk-mv-bal+sd-0.00', 'lo': 'LOBK-MVe'}
+# LO rcBK MV^e fit (arXiv:1309.6963): LO only, own folder (cpp/run_LO_upsilon.sh)
+RESULTS_DIR = {'lo': dir_path_T + 'LO/'}       # default: results_dir (accuracy level 4)
+FB_DIR = {'lo': dir_path_T + 'LO/Fb/'}         # default: dir_path_T + 'Fb/'
+FB_NAME = {'lo': 'LOBK-MVe'}                   # default: CONF without the '-0.00'
 MB_GEVM2 = 2.56819
 N_AMP = 11                          # amplitude columns of read_file (lambda and rel columns are not transformed)
 I_QQG = [8, 9, 10]                  # qqg 4D, qqg BK, qqg 5D
@@ -69,9 +76,11 @@ def b_tail_of(fit):
 def F_profile(fit):
     """F(b) on b_grid for every W and amplitude column. Returns W, F (b, W, column), table of the Pb file."""
     B_TAIL, B_FILES = b_tail_of(fit)
-    W, _, A_Pb = pf.read_file(dir_path_T + f'results-A208-{CONF[fit]}-upsilon-T-Q2_0.01.dat')
-    _, _, A_p = pf.read_file(dir_path_T + f'results-{CONF[fit]}-upsilon-T-Q2_0.01.dat')
-    F_files = np.array([pf.read_file(dir_path_T + f'Fb/results-Fb-{CONF[fit][:-5]}-b{b}-upsilon-T-Q2_0.01.dat')[2]
+    rdir = RESULTS_DIR.get(fit, results_dir)
+    fdir, fname = FB_DIR.get(fit, dir_path_T + 'Fb/'), FB_NAME.get(fit, CONF[fit][:-5])
+    W, _, A_Pb = pf.read_file(rdir + f'results-A208-{CONF[fit]}-upsilon-T-Q2_0.01.dat')
+    _, _, A_p = pf.read_file(rdir + f'results-{CONF[fit]}-upsilon-T-Q2_0.01.dat')
+    F_files = np.array([pf.read_file(fdir + f'results-Fb-{fname}-b{b}-upsilon-T-Q2_0.01.dat')[2]
                         for b in B_FILES])
 
     F = np.empty((len(b_grid),) + A_Pb.shape)
@@ -91,7 +100,9 @@ def F_profile(fit):
     return W, F, A_Pb
 
 
-def sigma_exact(fit, NLO_scheme='squared', t_max=0.3, n_t=600):
+def dsigma_dt(fit, NLO_scheme='squared', t_max=0.3, n_t=600, reg_scheme='NR wave function', orders=('LO', 'NLO')):
+    """dsigma/dt [nb/GeV^2] on a grid in |t| [GeV^2]. Returns W, t, ds[i_t, j, i_W] with j = the entries of orders
+    (keys of calculate_cross_section; default 0 = LO, 1 = NLO). LO fit: reg_scheme='decay width', orders=('LO_pom', 'LO_pom')."""
     W, F, A_Pb = F_profile(fit)
     t = np.concatenate([[0], np.geomspace(1e-7, t_max, n_t)])
 
@@ -99,11 +110,15 @@ def sigma_exact(fit, NLO_scheme='squared', t_max=0.3, n_t=600):
         w = 2 * np.pi * b_grid * special.j0(b_grid * Delta)
         table = integrate.trapezoid(w[:, None, None] * F[:, :, :N_AMP], b_grid, axis=0)
         table = np.concatenate([table, A_Pb[:, N_AMP:]], axis=1)    # lambda of the Pb amplitude (pheno corr., t independent), rel
-        cs = pf.calculate_cross_section(W, table, 'NR wave function', 'T', pf.O_LDME0, pf.q_LDME0,
+        cs = pf.calculate_cross_section(W, table, reg_scheme, 'T', pf.O_LDME0, pf.q_LDME0,
                                         NLO_scheme=NLO_scheme)
-        return cs['LO'], cs['NLO']
+        return cs[orders[0]], cs[orders[1]]
 
-    ds = np.array([dsdt(np.sqrt(ti)) for ti in t])      # (t, LO/NLO, W)
+    return W, t, np.array([dsdt(np.sqrt(ti)) for ti in t])
+
+
+def sigma_from_dsdt(W, t, ds):
+    """sigma = int_{|t_min|}^{t_max} d|t| dsigma/dt for every W. Returns {'LO', 'NLO'} in nb."""
     t_min = (M_N * M_V**2 / W**2)**2
     sigma = {}
     for j, order in enumerate(['LO', 'NLO']):
@@ -114,4 +129,9 @@ def sigma_exact(fit, NLO_scheme='squared', t_max=0.3, n_t=600):
             yk = np.concatenate([[np.interp(t_min[k], t, ds[:, j, k])], ds[above, j, k]])
             out.append(integrate.trapezoid(yk, tk))
         sigma[order] = np.array(out)
-    return W, sigma
+    return sigma
+
+
+def sigma_exact(fit, NLO_scheme='squared', t_max=0.3, n_t=600):
+    W, t, ds = dsigma_dt(fit, NLO_scheme, t_max, n_t)
+    return W, sigma_from_dsdt(W, t, ds)
