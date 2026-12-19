@@ -1,9 +1,6 @@
 #!/bin/bash
-# Upsilon amplitudes at accuracy level 4 (4x more points in the 4-dimensional qqg integral, the only noisy term).
-# Tasks 0-2 = proton, 3-5 = Pb, for the KCBK parent, KCBK Bal+SD and NLO-BK MV fits.
-# Output in output/transverse/acc4/; the level 2 results in output/transverse/ are not touched.
-#
-# Usage (from cpp/):  sbatch submit_acc4_upsilon.sh
+# Upsilon at accuracy level 4 (less MC noise in the qqg 4D term).
+# Tasks 0-2 proton, 3-5 Pb.
 #SBATCH --job-name=ups_acc4
 #SBATCH --output=output/transverse/acc4/slurm-%A_%a.out
 #SBATCH --ntasks=1

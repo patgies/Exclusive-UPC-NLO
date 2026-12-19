@@ -19,18 +19,17 @@ plotting_functions.initialize()
 
 reg_scheme = 'NR wave function'
 dir_path_T = os.path.dirname(os.path.realpath(__file__)) + r'/../cpp/output/transverse/'
-# Proton and b-integrated Pb results at accuracy level 4 (4x points in the 4D qqg integral, less Monte Carlo noise)
+# accuracy level 4 results
 results_dir = dir_path_T + 'acc4/'
 fig_path = os.path.dirname(os.path.realpath(__file__)) + r'/../figures/'
-LEG_FS = 16          # legend font size (was 14)
-LEG_SPACING = 0.4   # vertical space between legend rows (matplotlib default 0.5)
+LEG_FS = 16
+LEG_SPACING = 0.4
 
 fits = {
     'parent': {'label': r'KCBK parent dipole', 'color': plot_style.RED,  'conf': 'kcbk-map-parent-0.00'},
     'bal+sd': {'label': r'KCBK Bal+SD',        'color': plot_style.BLUE, 'conf': 'kcbk-map-bal+sd-0.00'},
     'nlobk':  {'label': r'NLO-BK MV Bal+SD',   'color': '#1b7837',       'conf': 'nlobk-mv-bal+sd-0.00'},
-    # LO rcBK MV^e (arXiv:1309.6963), LO only: LO at x_P, 'decay width' normalisation (as in Jani's plot_LO_choice.py),
-    # from cpp/run_LO_upsilon.sh. Evolution starts at x0 = 0.01, so only W >= 95 GeV (x_P < x0) is plotted.
+    # LO rcBK MV^e (arXiv:1309.6963), cpp/run_LO_upsilon.sh. x0 = 0.01, so only W >= 95 GeV
     'lo':     {'label': r'LO rcBK MV$^e$',     'color': 'k',             'conf': 'LOBK-MVe', 'LO': True,
                'dir': dir_path_T + 'LO/', 'W_min': 95},
 }
@@ -99,7 +98,7 @@ fit_legend = plt.legend(fit_handles, [style['label'] for style in fits.values()]
 ax.add_artist(fit_legend)
 style_handles = [plt.Line2D([], [], color='k', linestyle=ls, linewidth=2.5) for ls in ['--']]
 style_legend = plt.legend(style_handles, [r'pheno corrections'], frameon=False,
-                          fontsize=LEG_FS, labelspacing=LEG_SPACING, loc='upper left', bbox_to_anchor=(0.0, 0.775))    # under the fit legend
+                          fontsize=LEG_FS, labelspacing=LEG_SPACING, loc='upper left', bbox_to_anchor=(0.0, 0.775))
 ax.add_artist(style_legend)
 plt.legend(frameon=False, fontsize=LEG_FS, labelspacing=LEG_SPACING, loc='lower right')
 plt.tight_layout()

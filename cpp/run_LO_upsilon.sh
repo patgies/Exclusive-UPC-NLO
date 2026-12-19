@@ -1,8 +1,9 @@
 #!/bin/bash
-# LO Upsilon amplitudes with the LO rcBK MV^e dipoles (arXiv:1309.6963), proton and Pb, plus F(b) at fixed b
-# for the exact t integral. LO only: run with -xpom and use the LO(Y_pom) column; the NLO columns are
-# computed with very few points (1000) and must not be used.
-# Runs locally (about 30 min on 10 threads). Usage (from cpp/): ./run_LO_upsilon.sh
+# LO Upsilon with the LO rcBK MV^e dipoles (arXiv:1309.6963): proton, Pb, and F(b) for the exact t integral.
+# Use only the LO(Y_pom) column (NLO columns run with few points).
+# Dipoles in data/lobk_mve_1309.6963/ (not in git): proton = data/mve.dat, Pb from the D0 project
+# (data/Pb/mve/glauber_mve_<b>) with the 4th header line set to 4.60517 = ln(1/0.01).
+# ~30 min on 10 threads.
 set -e
 cd "$(dirname "$0")"
 OUT=output/transverse/LO
@@ -14,13 +15,13 @@ COMMON="-xpom -W $W -Q2 $Q2 -m_q 4.73015 -M_V 9.46030 -thread 10"
 
 for CONF in LOBK-MVe A208-LOBK-MVe; do
     source config_files/conf-${CONF}.sh
-    [ -z "$alpha_s_scheme" ] && CONF_STRING="$CONF_STRING -alpha_s_scheme bal+sd"   # conf-LOBK-MVe.sh predates this option
+    [ -z "$alpha_s_scheme" ] && CONF_STRING="$CONF_STRING -alpha_s_scheme bal+sd"
     echo "== $CONF $(date +%T)"
     build/bin/NLO_amplitude $PTS $CONF_STRING $COMMON -ofileT $OUT/results-${CONF}-upsilon-T-Q2_0.01.dat 2>/dev/null
     unset alpha_s_scheme
 done
 
-# F(b): proton mode with the Pb dipole at one b and sigma0/2 = 1 GeV^-2 (sigma_0_half_mb = 0.389378)
+# F(b): Pb dipole at fixed b, sigma0/2 = 1 GeV^-2
 source config_files/conf-LOBK-MVe.sh
 for b in $(seq 0 2 32); do
     echo "== F(b), b = $b $(date +%T)"

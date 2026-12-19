@@ -27,7 +27,7 @@ from scipy.interpolate import CubicSpline
 import plotting_functions as pf
 
 dir_path_T = os.path.dirname(os.path.realpath(__file__)) + r'/../cpp/output/transverse/'
-# Proton and b-integrated Pb results at accuracy level 4 (4x points in the 4D qqg integral, less Monte Carlo noise)
+# accuracy level 4 results
 results_dir = dir_path_T + 'acc4/'
 
 A = 208
@@ -40,7 +40,7 @@ D_WS = 0.54 / FMGEV                                      # GeV^-1
 SIGMA02_MB = {'parent': 20.7, 'bal+sd': 9.08, 'nlobk': 22.8, 'lo': 16.36}    # sigma0/2 of the fits [mb]
 CONF = {'parent': 'kcbk-map-parent-0.00', 'bal+sd': 'kcbk-map-bal+sd-0.00',    # config name in the result files
         'nlobk': 'nlobk-mv-bal+sd-0.00', 'lo': 'LOBK-MVe'}
-# LO rcBK MV^e fit (arXiv:1309.6963): LO only, own folder (cpp/run_LO_upsilon.sh)
+# LO rcBK MV^e fit (arXiv:1309.6963), cpp/run_LO_upsilon.sh
 RESULTS_DIR = {'lo': dir_path_T + 'LO/'}       # default: results_dir (accuracy level 4)
 FB_DIR = {'lo': dir_path_T + 'LO/Fb/'}         # default: dir_path_T + 'Fb/'
 FB_NAME = {'lo': 'LOBK-MVe'}                   # default: CONF without the '-0.00'

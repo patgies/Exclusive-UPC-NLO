@@ -35,17 +35,17 @@ W_CMS = 217.92
 reg_scheme = 'NR wave function'
 
 dir_path_T = os.path.dirname(os.path.realpath(__file__)) + r'/../cpp/output/transverse/'
-# Proton and b-integrated Pb results at accuracy level 4 (4x points in the 4D qqg integral, less Monte Carlo noise)
+# accuracy level 4 results
 results_dir = dir_path_T + 'acc4/'
 fig_path = os.path.dirname(os.path.realpath(__file__)) + r'/../figures/'
-LEG_FS = 18          # legend font size (was 16)
-LEG_SPACING = 0.4   # vertical space between legend rows (matplotlib default 0.5)
+LEG_FS = 18
+LEG_SPACING = 0.4
 
 # 'conf': config name of the result files; 'exact': F(b) runs exist for the exact t integral.
 # 'order', 'reg': the cross section used (key of calculate_cross_section) and the wave-function normalisation;
 # 'dir': folder of the proton and b-integrated Pb results.
-# LO fit: LO rcBK MV^e dipoles (arXiv:1309.6963), run with -xpom (cpp/run_LO_upsilon.sh). As in Jani's
-# plot_LO_choice.py: LO(Y_pom) = LO at x_P = (M_V^2 + Q^2)/(W^2 + Q^2), 'decay width' normalisation.
+# LO fit: rcBK MV^e (arXiv:1309.6963), computed with -xpom (cpp/run_LO_upsilon.sh).
+# LO(Y_pom) and 'decay width' normalisation as in plot_LO_choice.py.
 NLO = {'order': 'NLO', 'reg': 'NR wave function', 'dir': results_dir}
 fits = {
     'parent': {'label': r'KCBK parent dipole', 'color': plot_style.RED,  'conf': 'kcbk-map-parent-0.00',  'exact': True, **NLO},
@@ -53,11 +53,10 @@ fits = {
     'nlobk':  {'label': r'NLO-BK MV Bal+SD',   'color': '#1b7837',       'conf': 'nlobk-mv-bal+sd-0.00',  'exact': os.path.exists(dir_path_T + 'Fb/results-Fb-nlobk-mv-bal+sd-b32-upsilon-T-Q2_0.01.dat'), **NLO},
     'lo':     {'label': r'LO rcBK MV$^e$',     'color': 'k',             'conf': 'LOBK-MVe',
                'exact': True, 'order': 'LO_pom', 'reg': 'decay width', 'dir': dir_path_T + 'LO/',
-               # evolution starts at x0 = 0.01: for W < 95 GeV, x_P > x0 and the code uses the frozen initial
-               # condition (no W dependence, lambda = 0) -> not plotted there
+               # x0 = 0.01: below W = 95 GeV x_P > x0 (frozen initial condition)
                'W_min': 95},
 }
-if not os.path.exists(dir_path_T + 'LO/Fb/results-Fb-LOBK-MVe-b32-upsilon-T-Q2_0.01.dat'):    # LO run not finished
+if not os.path.exists(dir_path_T + 'LO/Fb/results-Fb-LOBK-MVe-b32-upsilon-T-Q2_0.01.dat'):
     del fits['lo']
 
 
@@ -212,23 +211,22 @@ ax = plt.gca()
 plt.xscale('log')
 plt.xlim([50, 1000])    # the calculation starts at W = 50 GeV
 plt.xticks([50, 100, 200, 500, 1000], ['50', '100', '200', '500', '1000'])
-plt.ylim([0, 1])     # linear: the curves and the CMS point are all between 0.4 and 0.9
-ax.yaxis.set_major_formatter(plt.FormatStrFormatter('%g'))    # 0, 0.2, ..., 1 (no trailing zeros)
-ax.tick_params(axis='y', which='major', pad=8)    # numbers slightly further from the axis (default 3.5)
+plt.ylim([0, 1])
+ax.yaxis.set_major_formatter(plt.FormatStrFormatter('%g'))
+ax.tick_params(axis='y', which='major', pad=8)
 plt.xlabel(r'$W_{\gamma N}$ [GeV]', labelpad=15)
 plt.ylabel(r'$\sqrt{\sigma_{\rm Pb}/\sigma_{\rm IA}}$', labelpad=10)
 ax.text(0.95, 0.97, r'$\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb}$', transform=ax.transAxes,
         ha='right', va='top', fontsize=plot_style.LABEL_FONTSIZE)
-if PHENO:    # label only on the plots with pheno corrections
+if PHENO:
     ax.text(0.95, 0.885, 'Pheno corrections = True', transform=ax.transAxes,
             ha='right', va='top', fontsize=plot_style.LEGEND_FONTSIZE - 4)
-plt.legend(frameon=False, fontsize=LEG_FS, labelspacing=LEG_SPACING, loc='lower left')    # curves are high at low W
+plt.legend(frameon=False, fontsize=LEG_FS, labelspacing=LEG_SPACING, loc='lower left')
 plt.tight_layout()
 fig.savefig(fig_path + f'upsilon_suppression_CMS_Pb{FIG_SUFFIX}.pdf', bbox_inches='tight')
 
 
-# Solid: exact t integral; dashed: form-factor approximation. Both NLO.
-# (No F(b) runs for NLO-BK yet: form-factor approximation only.)
+# Solid: exact t integral; dashed: form-factor approximation.
 fig2 = plt.figure(figsize=plot_style.FIGSIZE)
 for fit, style in fits.items():
     W, s_ff = sigma_gammaPb(fit, 'NLO')
@@ -238,7 +236,7 @@ for fit, style in fits.items():
         plt.plot(W, plotted(fit, W, s_ff), '--', color=style['color'], linewidth=2)
     else:
         plt.plot(W, s_ff, '--', color=style['color'], linewidth=2, label=style['label'] + ' (form factor)')
-plt.plot([], [], '--', color='k', linewidth=2, label=r'form-factor approx.')    # one legend entry for all dashed lines
+plt.plot([], [], '--', color='k', linewidth=2, label=r'form-factor approx.')
 
 plt.errorbar(W_s[0], sig[0], yerr=np.sqrt(sig[1]**2 + sig[2]**2), fmt='o', color='k', markersize=8,
              capsize=4, elinewidth=1.5, label=r'CMS ($|y| < 0.2$)')
@@ -259,7 +257,7 @@ fig2.savefig(fig_path + f'upsilon_sigma_gammaPb_CMS{FIG_SUFFIX}.pdf', bbox_inche
 
 
 # ---------------------------------------------------------------------------------------------
-# dsigma/dt(gamma Pb -> Upsilon Pb) vs |t| at W_CMS, NLO
+# dsigma/dt(gamma Pb -> Upsilon Pb) vs |t| at W_CMS
 # Solid: exact (Fourier transform of F(b)); dashed: form-factor approx., dsigma/dt(t=0) |F_Pb(t)|^2.
 # ---------------------------------------------------------------------------------------------
 t_plot = np.linspace(0, 0.1, 1001)
@@ -276,10 +274,10 @@ for fit, style in fits.items():
 
 ax = plt.gca()
 plt.xlim([0, 0.1])
-ax.xaxis.set_major_formatter(plt.FormatStrFormatter('%g'))    # 0, 0.02, ..., 0.1 (no trailing zeros)
+ax.xaxis.set_major_formatter(plt.FormatStrFormatter('%g'))
 plt.yscale('log')
-plt.ylim([1e-2, 1e10])    # room above the curves for the legends
-ax.yaxis.set_minor_locator(plt.LogLocator(base=10, subs=np.arange(1, 10), numticks=100))    # minor ticks in every decade (matplotlib drops them for wide ranges)
+plt.ylim([1e-2, 1e10])
+ax.yaxis.set_minor_locator(plt.LogLocator(base=10, subs=np.arange(1, 10), numticks=100))
 ax.yaxis.set_minor_formatter(plt.NullFormatter())
 plt.xlabel(r'$|t|$ [GeV$^2$]', labelpad=15)
 plt.ylabel(r'${\rm d}\sigma/{\rm d}t(\gamma\,{\rm Pb} \rightarrow \Upsilon(1S)\,{\rm Pb})$ [nb/GeV$^2$]', labelpad=10)
@@ -287,14 +285,14 @@ ax.text(0.95, 0.95, r'$W_{\gamma N} = 218$ GeV', transform=ax.transAxes, ha='rig
 if PHENO:
     ax.text(0.04, 0.885, 'Pheno corrections = True', transform=ax.transAxes, ha='left', va='top',
             fontsize=plot_style.LEGEND_FONTSIZE - 4)
-# Two legends: colors (fits) and line styles
+# Two legends: fits and line style
 legend_fits = plt.legend([Line2D([0], [0], color=style['color'], linewidth=2.5) for style in fits.values()],
                          [style['label'] for style in fits.values()], frameon=False,
                          fontsize=LEG_FS, labelspacing=LEG_SPACING, loc='upper left', bbox_to_anchor=(0.0, 1.0))
 ax.add_artist(legend_fits)
 plt.legend([Line2D([0], [0], color='k', linestyle='--', linewidth=1.5)],
            [r'form-factor approx.'], frameon=False, fontsize=LEG_FS, labelspacing=LEG_SPACING,
-           loc='upper left', bbox_to_anchor=(0.0, 0.735))    # under the fit legend
+           loc='upper left', bbox_to_anchor=(0.0, 0.735))
 plt.tight_layout()
-if not PHENO:    # only without pheno corrections (with them: the same curves shifted up by a constant factor)
+if not PHENO:    # pheno corrections only shift the curves by a constant factor
     fig3.savefig(fig_path + 'upsilon_dsigma_dt_Pb_nopheno.pdf', bbox_inches='tight')
